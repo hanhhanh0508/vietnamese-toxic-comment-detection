@@ -5,7 +5,7 @@ from transformers import AutoTokenizer, AutoModelForSequenceClassification
 class ViDeBERTaToxicPredictor:
     def __init__(
         self,
-        ckpt_path: str = "checkpoints/videberta_best.pt",
+        ckpt_path: str = "checkpoints/videberta_weighted_best.pt",
         threshold_path: str = "configs/videberta_thresholds.json",
         model_name: str = "Fsoft-AIC/videberta-base"
     ):

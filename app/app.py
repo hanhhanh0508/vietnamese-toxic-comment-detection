@@ -1,6 +1,6 @@
 """
 Web Demo v1 (MVP) - Phát Hiện Bình Luận Độc Hại Đa Nhãn Tiếng Việt
-Tích hợp mô hình ViDeBERTa-base (checkpoints/videberta_best.pt & configs/videberta_thresholds.json).
+Tích hợp mô hình ViDeBERTa-base (checkpoints/videberta_weighted_best.pt & configs/videberta_thresholds.json).
 
 Khởi chạy:
     streamlit run app/app.py
@@ -29,7 +29,7 @@ from highlight import highlight_toxic_words
 from src.predict_videberta import ViDeBERTaToxicPredictor
 from src.preprocessing import preprocess_text
 
-CKPT_PATH = os.path.join(BASE_DIR, "checkpoints", "videberta_best.pt")
+CKPT_PATH = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
 THRESHOLD_PATH = os.path.join(BASE_DIR, "configs", "videberta_thresholds.json")
 MODEL_NAME = "Fsoft-AIC/videberta-base"
 LABEL_COLS = ["toxic", "hate", "spam", "clean"]
@@ -112,7 +112,7 @@ def render_sidebar(thresholds: Dict[str, float]) -> bool:
         st.header("⚙️ Cấu Hình Hệ Thống (v1 MVP)")
         st.markdown(f"**Mô hình:** `{MODEL_NAME}`")
         st.markdown(f"**Thiết bị:** `{'CUDA' if torch.cuda.is_available() else 'CPU'}`")
-        st.markdown(f"**Checkpoint:** `checkpoints/videberta_best.pt`")
+        st.markdown(f"**Checkpoint:** `checkpoints/videberta_weighted_best.pt`")
 
         use_preprocessing = st.checkbox(
             "Áp dụng tiền xử lý (Teencode, Emoji, Regex)",
@@ -290,7 +290,7 @@ def main() -> None:
     if not os.path.exists(CKPT_PATH):
         st.error(
             f"Không tìm thấy trọng số mô hình tại `{CKPT_PATH}`. "
-            "Vui lòng tải `videberta_best.pt` từ Google Drive lưu vào thư mục `checkpoints/`."
+            "Vui lòng tải `videberta_weighted_best.pt` từ Google Drive lưu vào thư mục `checkpoints/`."
         )
         st.stop()
 
