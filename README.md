@@ -78,6 +78,31 @@ Toàn bộ hệ thống tài liệu kiến trúc, đặc tả yêu cầu, hướ
 
 ## ⚡ Bắt Đầu Nhanh (Quick Start)
 
+### Chạy trên Google Colab và dùng Google Drive
+
+Notebook sẽ tự mount Drive tại `/content/drive`, dùng thư mục dự án
+`/content/drive/MyDrive/DoAnCuoiKy-NLP` làm kho lưu trữ, đồng thời sao chép mã nguồn
+vào `/content/vietnamese-toxic-comment-detection` để xử lý trên ổ đĩa Colab nhanh hơn.
+Khi mở notebook từ GitHub, chạy các cell từ đầu; cell thiết lập sẽ clone repository,
+khôi phục những tệp dữ liệu/model đã có trên Drive và đồng bộ kết quả trở lại Drive.
+Lần đầu chạy cần xác nhận quyền truy cập Google Drive. Các thư mục `data/`, `configs/`,
+`saved_models/`, `checkpoints/`, `outputs/` và `assets/` được cache theo đúng cấu trúc dự án.
+
+Thứ tự đề xuất:
+
+1. Chạy `01_eda_and_preprocessing.ipynb` để kiểm tra dữ liệu và cấu hình tiền xử lý.
+   Nếu chưa có dữ liệu đã chia tập, tải dữ liệu thô vào `data/raw/` rồi chạy
+   `python src/split_data.py` trong một cell Colab; kết quả sẽ tự được lưu lên Drive.
+2. Chạy notebook mô hình cần dùng: `02_baseline_ml.ipynb`, `03_baseline_bilstm.ipynb`,
+   `04_finetune_phobert.ipynb` hoặc `05_finetune_videberta.ipynb.ipynb`.
+   Notebook PhoBERT/ViDeBERTa sẽ nạp checkpoint cache khi có sẵn; nếu chưa có thì huấn luyện
+   và sao lưu checkpoint sau mỗi lần cải thiện.
+3. Chạy `06_ensemble_and_error_analysis.ipynb` sau khi đã có đủ xác suất dự đoán và cấu hình
+   của các mô hình mà notebook này sử dụng.
+
+Mã nguồn chạy từ thư mục gốc checkout cũng tự đồng bộ dữ liệu/checkpoint lên Drive khi đang
+ở Colab. Tệp trên Drive chỉ được dùng làm bản phục hồi khi bản tương ứng chưa có trong checkout.
+
 ### 1. Khởi tạo môi trường ảo & cài đặt thư viện
 ```bash
 # Tạo môi trường ảo .venv

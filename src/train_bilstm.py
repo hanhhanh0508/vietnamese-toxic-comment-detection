@@ -22,6 +22,8 @@ def evaluate(model, data_loader, device, threshold=0.5):
     macro_f1 = f1_score(all_targets, all_preds, average="macro", zero_division=0)
     return macro_f1, all_targets, all_preds
 def train_bilstm(epochs: int = 10, batch_size: int = 32, lr: float = 1e-3, max_len: int = 128):
+    from src.colab_storage import prepare_colab
+    prepare_colab()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Đang huấn luyện trên thiết bị: {device}")
     vocab, train_loader, val_loader, test_loader = create_dataloaders(
@@ -53,6 +55,10 @@ def train_bilstm(epochs: int = 10, batch_size: int = 32, lr: float = 1e-3, max_l
         if val_macro_f1 > best_val_f1:
             best_val_f1 = val_macro_f1
             torch.save(model.state_dict(), "checkpoints/best_bilstm.pth")
+            from src.colab_storage import sync_to_drive
+            sync_to_drive(paths=["checkpoints"])
             print(f" --> Đã lưu model tốt nhất tại checkpoints/best_bilstm.pth (Val Macro-F1: {best_val_f1:.4f})")
     # Đánh giá trên tập Test với checkpoint tốt nhất
-    
+
+if __name__ == "__main__":
+    train_bilstm()
