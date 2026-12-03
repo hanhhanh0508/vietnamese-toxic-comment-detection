@@ -29,7 +29,7 @@ from highlight import highlight_toxic_words
 from src.predict_videberta import ViDeBERTaToxicPredictor
 from src.preprocessing import preprocess_text
 
-CKPT_PATH = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
+CKPT_PATH = os.path.join(BASE_DIR, "checkpoints", "videberta_best.pt")
 THRESHOLD_PATH = os.path.join(BASE_DIR, "configs", "videberta_thresholds.json")
 MODEL_NAME = "Fsoft-AIC/videberta-base"
 LABEL_COLS = ["toxic", "hate", "spam", "clean"]
