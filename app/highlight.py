@@ -15,7 +15,7 @@ BAD_WORDS: List[str] = [
     "lồn", "lon", "cặc", "cac", "buồi", "đéo", "deo", "vãi", "vl", "cc",
     "mẹ mày", "con mẹ mày", "má mày", "tiên sư", "bố láo", "láo",
     # Công kích, miệt thị, thù ghét
-    "ngu", "óc chó", "oc cho", "súc vật", "suc vat", "chó", "cho", "cút", "cut",
+    "ngu", "óc chó", "oc cho", "súc vật", "suc vat", "chó", "con cho", "cút", "cut",
     "khùng", "điên", "bê đê", "pê đê", "bắc kỳ", "bac ky", "nam kỳ", "nam ky",
     "trung cẩu", "phản quốc", "phan quoc", "đồ điên", "vô học", "mất dạy",
     "lừa đảo", "lua dao", "rác rưởi", "rac ruoi", "thằng chó", "con chó",

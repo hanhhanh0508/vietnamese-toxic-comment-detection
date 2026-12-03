@@ -108,15 +108,23 @@ def convert_emoji(
     mapping = emoji_dict if emoji_dict is not None else GLOBAL_EMOJI_DICT
     text = _VS16_RE.sub("", text)
     if mapping:
-        norm_map = {_VS16_RE.sub("", k): v.strip() for k, v in mapping.items()}
-        pattern = "|".join(re.escape(k) for k in sorted(norm_map, key=len, reverse=True))
-        text = re.sub(pattern, lambda m: f" {norm_map[m.group(0)]} ", text)
+        norm_map = {
+            _VS16_RE.sub("", k): v.strip()
+            for k, v in mapping.items()
+            if _VS16_RE.sub("", k)
+        }
+        if norm_map:
+            pattern = "|".join(re.escape(k) for k in sorted(norm_map, key=len, reverse=True))
+            text = re.sub(pattern, lambda m: f" {norm_map[m.group(0)]} ", text)
     if strip_unknown:
         text = _ANY_EMOJI_RE.sub(" ", text)
     return text
+
+
 def normalize_teencode(text: str, teencode_dict: Optional[Dict[str, str]] = None) -> str:
     """
     Chuẩn hóa các từ viết tắt, từ lóng, teencode dựa trên từ điển ánh xạ
+    (hỗ trợ cả cụm nhiều từ như 'oc cho', 'lua dao', 'cam on' và từ đơn).
     Ví dụ: 'k' -> 'không', 'vcl' -> 'vãi lờ', 'dc' -> 'được'
     """
     if not isinstance(text, str):
@@ -125,6 +133,28 @@ def normalize_teencode(text: str, teencode_dict: Optional[Dict[str, str]] = None
     if not mapping:
         return text
 
+    # Bước 1: Ánh xạ các cụm teencode nhiều từ trước (ưu tiên cụm dài hơn)
+    # Dùng placeholder tạm để Bước 2 không ghi đè lại từ bên trong cụm đã chuẩn hóa (vd: 'xàm lồn' -> 'vô lý lồn')
+    phrase_map = {
+        k.lower().strip(): v
+        for k, v in mapping.items()
+        if " " in k.strip() and k.lower().strip() != v.lower().strip()
+    }
+    placeholders: Dict[str, str] = {}
+    if phrase_map:
+        phrase_pattern = re.compile(
+            r"(?<!\w)(" + "|".join(re.escape(k) for k in sorted(phrase_map, key=len, reverse=True)) + r")(?!\w)",
+            flags=re.IGNORECASE | re.UNICODE,
+        )
+
+        def _replace_phrase(match: re.Match) -> str:
+            token = f"__TEENCODE_PHRASE_{len(placeholders)}__"
+            placeholders[token] = phrase_map[match.group(0).lower()]
+            return token
+
+        text = phrase_pattern.sub(_replace_phrase, text)
+
+    # Bước 2: Ánh xạ từng từ đơn (bảo toàn dấu câu dính đầu/cuối)
     words = text.split()
     normalized_words = []
     for word in words:
@@ -133,7 +163,7 @@ def normalize_teencode(text: str, teencode_dict: Optional[Dict[str, str]] = None
         match = re.match(r'^([^\w]*)(.*?)([^\w]*)$', lower_word)
         if match:
             prefix, core, suffix = match.groups()
-            if core in mapping:
+            if core and core in mapping:
                 rep = mapping[core]
                 normalized_words.append(f"{prefix}{rep}{suffix}")
             else:
@@ -141,7 +171,10 @@ def normalize_teencode(text: str, teencode_dict: Optional[Dict[str, str]] = None
         else:
             normalized_words.append(mapping.get(lower_word, word))
 
-    return " ".join(normalized_words)
+    result = " ".join(normalized_words)
+    for token, value in placeholders.items():
+        result = result.replace(token, value)
+    return result
 
 
 def word_segment(text: str, engine: str = "underthesea") -> str:
@@ -218,7 +251,7 @@ def preprocess_text(
 # --- Kiểm thử nhanh module khi chạy trực tiếp ---
 if __name__ == "__main__":
     test_cases = [
-        "Sp nàylk ngonnn vcl 😡😡, mn ko nên mua nha!! https://shop-lua-dao.vn @admin",
+        "Sp này k ngonnn vcl 😡😡, mn ko nên mua nha!! https://shop-lua-dao.vn @admin",
         "Đm tụi mài cút về nước đi, đồ súc vật 🤬🤬",
         "Hàng dùng bthg, giao nhanh, tks shop nhìu nhé ❤️❤️",
         "hôm nay trời đẹpppp wáaaaa, đi chơiii k mn?"

@@ -327,8 +327,10 @@ def plot_multilabel_confusion_matrix(
     y_p = np.asarray(y_pred, dtype=int)
 
     n_labels = len(label_cols)
-    fig, axes = plt.subplots(2, 2, figsize=figsize)
-    axes = axes.flatten()
+    ncols = 2 if n_labels > 1 else 1
+    nrows = int(np.ceil(n_labels / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=figsize)
+    axes = np.atleast_1d(axes).flatten()
 
     colors = ["Blues", "Reds", "Purples", "Greens"]
 
@@ -364,6 +366,9 @@ def plot_multilabel_confusion_matrix(
         ax.set_ylabel("Nhãn Thực Tế", fontsize=11)
         ax.set_xticklabels(["0 (Âm)", "1 (Dương)"], fontsize=10)
         ax.set_yticklabels(["0 (Âm)", "1 (Dương)"], fontsize=10)
+
+    for j in range(n_labels, len(axes)):
+        axes[j].axis("off")
 
     plt.suptitle(title, fontsize=15, weight="bold", y=0.99)
     plt.tight_layout()
@@ -414,11 +419,15 @@ def plot_threshold_tuning(
         ax.plot(ths, f1s, marker="o", label=f"{col} (Tối ưu: th={best_th:.2f}, F1={best_f1:.4f})", color=color, linewidth=2)
         ax.scatter([best_th], [best_f1], color=color, s=120, edgecolors="black", zorder=5)
 
+    all_ths = [th for col in label_cols for th in search_history.get(col, {}).keys()]
     ax.axvline(x=0.5, color="gray", linestyle="--", alpha=0.7, label="Ngưỡng mặc định (0.50)")
     ax.set_title("Biến thiên F1-Score theo Ngưỡng Phân Loại (Threshold Tuning)", fontsize=14, weight="bold", pad=12)
     ax.set_xlabel("Ngưỡng Quyết Định Xác Suất (Threshold)", fontsize=12)
     ax.set_ylabel("F1-Score", fontsize=12)
-    ax.set_xlim(0.28, 0.72)
+    if all_ths:
+        ax.set_xlim(min(all_ths) - 0.02, max(all_ths) + 0.02)
+    else:
+        ax.set_xlim(0.28, 0.72)
     ax.grid(True, linestyle=":", alpha=0.6)
     ax.legend(loc="best", fontsize=10)
 

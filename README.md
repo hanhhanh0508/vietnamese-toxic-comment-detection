@@ -1,7 +1,7 @@
 # Hệ Thống Tự Động Phát Hiện Bình Luận Độc Hại Đa Nhãn (Multi-Label Toxic Comment Detection) Trên Mạng Xã Hội Tiếng Việt
 
 > **Đồ án môn học / Nghiên cứu NLP (Nhóm 2 sinh viên)**  
-> **Mô hình cốt lõi:** PhoBERT (`vinai/phobert-base-v2`) & ViDeBERTa (`nguyenvulebinh/vi-deberta-xsmall`) kết hợp Ensemble Soft Voting  
+> **Mô hình cốt lõi:** PhoBERT (`vinai/phobert-base-v2`) & ViDeBERTa (`Fsoft-AIC/videberta-base`) kết hợp Ensemble Soft Voting  
 > **Hàm mất mát tối ưu:** Binary Focal Loss ($\gamma = 2.0$) kết hợp Pos-Weights giải quyết mất cân bằng lớp  
 > **Ứng dụng giao diện:** Web Demo tương tác thời gian thực bằng Streamlit và Explainable AI (Highlight từ ngữ vi phạm)
 
@@ -94,7 +94,7 @@ Thứ tự đề xuất:
    Nếu chưa có dữ liệu đã chia tập, tải dữ liệu thô vào `data/raw/` rồi chạy
    `python src/split_data.py` trong một cell Colab; kết quả sẽ tự được lưu lên Drive.
 2. Chạy notebook mô hình cần dùng: `02_baseline_ml.ipynb`, `03_baseline_bilstm.ipynb`,
-   `04_finetune_phobert.ipynb` hoặc `05_finetune_videberta.ipynb.ipynb`.
+   `04_finetune_phobert.ipynb` hoặc `05_finetune_videberta.ipynb`.
    Notebook PhoBERT/ViDeBERTa sẽ nạp checkpoint cache khi có sẵn; nếu chưa có thì huấn luyện
    và sao lưu checkpoint sau mỗi lần cải thiện.
 3. Chạy `06_ensemble_and_error_analysis.ipynb` sau khi đã có đủ xác suất dự đoán và cấu hình

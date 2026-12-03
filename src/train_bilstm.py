@@ -1,12 +1,19 @@
 import os
+import sys
 import json
 import numpy as np
 import torch
 from sklearn.metrics import f1_score, classification_report
 
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
 from src.dataset import create_dataloaders
 from src.models import BiLSTMAttention
 from src.loss import BinaryFocalLoss, compute_pos_weights
+
+LABEL_COLS = ["toxic", "hate", "spam", "clean"]
 def evaluate(model, data_loader, device, threshold=0.5):
     model.eval()
     all_probs, all_targets = [], []
@@ -59,6 +66,13 @@ def train_bilstm(epochs: int = 10, batch_size: int = 32, lr: float = 1e-3, max_l
             sync_to_drive(paths=["checkpoints"])
             print(f" --> Đã lưu model tốt nhất tại checkpoints/best_bilstm.pth (Val Macro-F1: {best_val_f1:.4f})")
     # Đánh giá trên tập Test với checkpoint tốt nhất
+    best_ckpt_path = "checkpoints/best_bilstm.pth"
+    if os.path.exists(best_ckpt_path):
+        model.load_state_dict(torch.load(best_ckpt_path, map_location=device))
+    test_macro_f1, y_true, y_pred = evaluate(model, test_loader, device)
+    print(f"\n=== ĐÁNH GIÁ BILSTM-ATTENTION TRÊN TẬP TEST (Macro-F1: {test_macro_f1:.4f}) ===")
+    print(classification_report(y_true, y_pred, target_names=LABEL_COLS, zero_division=0, digits=4))
+    return history, test_macro_f1
 
 if __name__ == "__main__":
     train_bilstm()

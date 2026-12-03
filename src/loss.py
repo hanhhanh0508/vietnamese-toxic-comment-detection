@@ -23,28 +23,32 @@ def compute_pos_weights(
 class WeightedBCELoss(nn.Module):
     """
     Binary Cross-Entropy có tích hợp trọng số lớp (Pos-Weights).
-
-    
     """
     def __init__(self, pos_weight: torch.Tensor = None):
         super().__init__()
-        self.pos_weight = pos_weight
+        self.register_buffer("pos_weight", pos_weight)
+
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        pw = self.pos_weight.to(logits.device) if self.pos_weight is not None else None
         return F.binary_cross_entropy_with_logits(
-            logits, targets, pos_weight=self.pos_weight
+            logits, targets, pos_weight=pw
         )
+
+
 class BinaryFocalLoss(nn.Module):
-    """_summary_
+    """
     Binary Focal Loss (gamma = 2.0) kết hợp Pos-Weights cho bài toán Multi-Label.
     Giúp mô hình tập trung vào các mẫu khó và nhãn thiểu số (như 'hate').
     """
-    def __init__(self, gamma: float =2.0, pos_weight: torch.Tensor = None):
+    def __init__(self, gamma: float = 2.0, pos_weight: torch.Tensor = None):
         super().__init__()
         self.gamma = gamma
-        self.pos_weight = pos_weight
+        self.register_buffer("pos_weight", pos_weight)
+
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        pw = self.pos_weight.to(logits.device) if self.pos_weight is not None else None
         bce_loss = F.binary_cross_entropy_with_logits(
-            logits, targets, reduction="none", pos_weight = self.pos_weight
+            logits, targets, reduction="none", pos_weight=pw
         )
         probs = torch.sigmoid(logits)
         p_t = probs * targets + (1.0 - probs) * (1.0 - targets)

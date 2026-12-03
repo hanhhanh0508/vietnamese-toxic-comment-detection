@@ -31,7 +31,8 @@ from src.preprocessing import preprocess_text
 
 PHOBERT_CKPT = os.path.join(BASE_DIR, "checkpoints", "phobert_best.pt")
 PHOBERT_TH = os.path.join(BASE_DIR, "configs", "phobert_thresholds.json")
-VIDEBERTA_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
+VIDEBERTA_WEIGHTED_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
+VIDEBERTA_FALLBACK_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_best.pt")
 VIDEBERTA_TH = os.path.join(BASE_DIR, "configs", "videberta_thresholds.json")
 
 LABEL_COLS = ["toxic", "hate", "spam", "clean"]
@@ -40,18 +41,27 @@ SAMPLE_COMMENTS: Dict[str, str] = {
     "✅ Bình luận tích cực": "Hàng dùng rất ổn, giao nhanh, cảm ơn shop nhiều nhé ❤️",
     "🚨 Xúc phạm / Thô tục (Toxic)": "Mày nói chuyện ngu như bò vậy, làm ăn như lừa đảo vcl",
     "🔥 Thù ghét / Công kích (Hate)": "Lũ súc vật mất dạy này cút đi cho sạch đất",
-    "😏 Teencode / Mỉa mai": "Sp nàylk ngonnn vcl 😡😡, đúng là văn hóa đỉnh cao thật sự",
+    "😏 Teencode / Mỉa mai": "Sp này k ngonnn vcl 😡😡, đúng là văn hóa đỉnh cao thật sự",
 }
 
 
+def resolve_videberta_checkpoint() -> tuple[str, bool]:
+    """Ưu tiên checkpoint đã gắn pos_weight; nếu chưa có thì fallback về videberta_best.pt."""
+    if os.path.exists(VIDEBERTA_WEIGHTED_CKPT):
+        return VIDEBERTA_WEIGHTED_CKPT, False
+    if os.path.exists(VIDEBERTA_FALLBACK_CKPT):
+        return VIDEBERTA_FALLBACK_CKPT, True
+    return VIDEBERTA_WEIGHTED_CKPT, False
+
+
 @st.cache_resource(show_spinner="Đang nạp mô hình PhoBERT-base-v2...")
-def load_phobert():
-    return PhoBERTToxicPredictor(ckpt_path=PHOBERT_CKPT, threshold_path=PHOBERT_TH)
+def load_phobert(ckpt_path: str, th_path: str):
+    return PhoBERTToxicPredictor(ckpt_path=ckpt_path, threshold_path=th_path)
 
 
 @st.cache_resource(show_spinner="Đang nạp mô hình ViDeBERTa-base...")
-def load_videberta():
-    return ViDeBERTaToxicPredictor(ckpt_path=VIDEBERTA_CKPT, threshold_path=VIDEBERTA_TH)
+def load_videberta(ckpt_path: str, th_path: str):
+    return ViDeBERTaToxicPredictor(ckpt_path=ckpt_path, threshold_path=th_path)
 
 
 def prepare_text(raw_text: str, is_phobert: bool, use_preprocessing: bool = True) -> str:
@@ -66,18 +76,32 @@ def render_sidebar():
         st.header("⚙️ Cấu Hình Hệ Thống")
         model_choice = st.selectbox(
             "Chọn mô hình suy luận:",
-            options=["PhoBERT-base-v2 (Khuyên dùng - F1: 0.80)", "ViDeBERTa-base"],
+            options=["PhoBERT-base-v2 (Khuyên dùng - Active F1: 0.80)", "ViDeBERTa-base"],
             index=0,
         )
         is_phobert = model_choice.startswith("PhoBERT")
-        ckpt_label = "checkpoints/phobert_best.pt" if is_phobert else "checkpoints/videberta_weighted_best.pt"
-        th_path = PHOBERT_TH if is_phobert else VIDEBERTA_TH
+        if is_phobert:
+            ckpt_path = PHOBERT_CKPT
+            th_path = PHOBERT_TH
+            is_fallback = False
+        else:
+            ckpt_path, is_fallback = resolve_videberta_checkpoint()
+            th_path = VIDEBERTA_TH
 
-        with open(th_path, "r", encoding="utf-8") as f:
-            thresholds = json.load(f)
+        ckpt_label = os.path.relpath(ckpt_path, BASE_DIR).replace("\\", "/")
+
+        thresholds: Dict[str, float] = {}
+        if os.path.exists(th_path):
+            with open(th_path, "r", encoding="utf-8") as f:
+                thresholds = json.load(f)
 
         st.markdown(f"**Thiết bị:** `{'CUDA' if torch.cuda.is_available() else 'CPU'}`")
         st.markdown(f"**Checkpoint:** `{ckpt_label}`")
+        if is_fallback:
+            st.warning(
+                "Đang dùng bản dự phòng `videberta_best.pt` (chưa có `videberta_weighted_best.pt`). "
+                "Nên chạy lại Notebook 05 để huấn luyện bản có trọng số lớp hoặc chọn PhoBERT."
+            )
 
         use_preprocessing = st.checkbox(
             "Áp dụng tiền xử lý (Teencode, Emoji, Regex)",
@@ -86,10 +110,13 @@ def render_sidebar():
 
         st.write("---")
         st.subheader("🎯 Ngưỡng Tối Ưu Hiện Tại")
-        for label in LABEL_COLS:
-            st.write(f"- **{label.upper()}**: `{thresholds.get(label, 0.5):.2f}`")
+        if thresholds:
+            for label in LABEL_COLS:
+                st.write(f"- **{label.upper()}**: `{thresholds.get(label, 0.5):.2f}`")
+        else:
+            st.error(f"Thiếu file ngưỡng: `{os.path.relpath(th_path, BASE_DIR)}`")
 
-    return is_phobert, use_preprocessing
+    return is_phobert, use_preprocessing, ckpt_path, th_path
 
 
 def render_single_prediction_tab(predictor, is_phobert: bool, use_preprocessing: bool) -> None:
@@ -170,6 +197,13 @@ def render_batch_csv_tab(predictor, is_phobert: bool, use_preprocessing: bool) -
     except UnicodeDecodeError:
         uploaded_file.seek(0)
         df_in = pd.read_csv(uploaded_file, encoding="utf-8-sig")
+    except Exception as exc:
+        st.error(f"Không thể đọc file CSV: {exc}")
+        return
+
+    if df_in.empty or len(df_in.columns) == 0:
+        st.warning("File CSV không có dữ liệu.")
+        return
 
     candidate_cols = [c for c in df_in.columns if any(k in c.lower() for k in ("text", "comment", "content", "noi_dung"))]
     default_col = candidate_cols[0] if candidate_cols else df_in.columns[0]
@@ -179,11 +213,20 @@ def render_batch_csv_tab(predictor, is_phobert: bool, use_preprocessing: bool) -
     if st.button("🚀 Chạy phân loại hàng loạt", type="primary"):
         subset = df_in.head(int(max_rows))
         texts = subset[text_col].fillna("").astype(str).tolist()
-        progress_bar = st.progress(0.0, text="Đang suy luận...")
+        progress_bar = st.progress(0.0, text="Đang tiền xử lý và suy luận...")
+        t0 = time.perf_counter()
+
+        prepared_texts = [prepare_text(raw_t, is_phobert=is_phobert, use_preprocessing=use_preprocessing) for raw_t in texts]
+        batch_results = predictor.predict_batch(
+            prepared_texts,
+            batch_size=32,
+            progress_callback=lambda frac: progress_bar.progress(frac, text=f"Đang suy luận... {int(frac * 100)}%"),
+        )
+        elapsed = time.perf_counter() - t0
+        progress_bar.progress(1.0, text=f"Hoàn tất trong {elapsed:.2f}s!")
+
         rows = []
-        for idx, raw_t in enumerate(texts):
-            prep_t = prepare_text(raw_t, is_phobert=is_phobert, use_preprocessing=use_preprocessing)
-            res = predictor.predict(prep_t)
+        for raw_t, prep_t, res in zip(texts, prepared_texts, batch_results):
             row = {"text_raw": raw_t, "text_prepared": prep_t}
             active = []
             for lbl in LABEL_COLS:
@@ -193,10 +236,14 @@ def render_batch_csv_tab(predictor, is_phobert: bool, use_preprocessing: bool) -
                     active.append(lbl)
             row["predicted_labels"] = ", ".join(active) if active else "none"
             rows.append(row)
-            if (idx + 1) % 10 == 0 or idx == len(texts) - 1:
-                progress_bar.progress((idx + 1) / len(texts))
 
         df_out = pd.DataFrame(rows)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Tổng mẫu đã chạy", f"{len(df_out):,}")
+        c2.metric("Dự đoán TOXIC", f"{int(df_out['pred_toxic'].sum()):,}")
+        c3.metric("Dự đoán HATE", f"{int(df_out['pred_hate'].sum()):,}")
+        c4.metric("Dự đoán CLEAN", f"{int(df_out['pred_clean'].sum()):,}")
+
         st.dataframe(df_out, use_container_width=True)
         csv_bytes = df_out.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
         st.download_button("📥 Tải xuống kết quả CSV", data=csv_bytes, file_name="predictions.csv", mime="text/csv")
@@ -206,9 +253,7 @@ def main() -> None:
     st.set_page_config(page_title="Phát Hiện Bình Luận Độc Hại Tiếng Việt", page_icon="🛡️", layout="wide")
     st.title("🛡️ Hệ Thống Phát Hiện Bình Luận Độc Hại Đa Nhãn Tiếng Việt")
 
-    is_phobert, use_preprocessing = render_sidebar()
-    ckpt_path = PHOBERT_CKPT if is_phobert else VIDEBERTA_CKPT
-    th_path = PHOBERT_TH if is_phobert else VIDEBERTA_TH
+    is_phobert, use_preprocessing, ckpt_path, th_path = render_sidebar()
 
     if not os.path.exists(ckpt_path):
         st.error(f"Không tìm thấy trọng số mô hình tại `{ckpt_path}`.")
@@ -218,7 +263,7 @@ def main() -> None:
         st.error(f"Không tìm thấy file ngưỡng tối ưu tại `{th_path}`.")
         st.stop()
 
-    predictor = load_phobert() if is_phobert else load_videberta()
+    predictor = load_phobert(ckpt_path, th_path) if is_phobert else load_videberta(ckpt_path, th_path)
 
     tab_single, tab_batch = st.tabs(["💬 Kiểm thử đơn lẻ", "📂 Phân loại file CSV"])
     with tab_single:
