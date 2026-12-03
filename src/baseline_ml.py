@@ -386,11 +386,15 @@ def run_baseline_pipeline(
             ensure_ascii=False,
         )
     print(f"\n-> Đã lưu toàn bộ số liệu Benchmark tại: {json_path}")
+    from src.colab_storage import sync_to_drive
+    sync_to_drive(paths=["saved_models", "assets"])
 
     return benchmark_table
 
 
 if __name__ == "__main__":
+    from src.colab_storage import prepare_colab
+    prepare_colab(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     parser = argparse.ArgumentParser(description="Huấn luyện và đánh giá Baseline ML")
     parser.add_argument("--data-dir", type=str, default="data/processed", help="Thư mục dữ liệu")
     parser.add_argument("--saved-models-dir", type=str, default="saved_models", help="Thư mục lưu weights/model")

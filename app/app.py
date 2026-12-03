@@ -1,6 +1,6 @@
 """
 Web Demo - Phát Hiện Bình Luận Độc Hại Đa Nhãn Tiếng Việt
-Hỗ trợ chuyển đổi linh hoạt giữa PhoBERT-base-v2 (checkpoints/phobert_best.pt) và ViDeBERTa-base (checkpoints/videberta_best.pt).
+Hỗ trợ chuyển đổi linh hoạt giữa PhoBERT-base-v2 (checkpoints/phobert_best.pt) và ViDeBERTa-base (checkpoints/videberta_weighted_best.pt).
 
 Khởi chạy:
     streamlit run app/app.py
@@ -12,7 +12,7 @@ import json
 import os
 import sys
 import time
-from typing import Dict, List
+from typing import Dict
 
 import pandas as pd
 import streamlit as st
@@ -31,7 +31,7 @@ from src.preprocessing import preprocess_text
 
 PHOBERT_CKPT = os.path.join(BASE_DIR, "checkpoints", "phobert_best.pt")
 PHOBERT_TH = os.path.join(BASE_DIR, "configs", "phobert_thresholds.json")
-VIDEBERTA_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_best.pt")
+VIDEBERTA_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
 VIDEBERTA_TH = os.path.join(BASE_DIR, "configs", "videberta_thresholds.json")
 
 LABEL_COLS = ["toxic", "hate", "spam", "clean"]
@@ -70,7 +70,7 @@ def render_sidebar():
             index=0,
         )
         is_phobert = model_choice.startswith("PhoBERT")
-        ckpt_label = "checkpoints/phobert_best.pt" if is_phobert else "checkpoints/videberta_best.pt"
+        ckpt_label = "checkpoints/phobert_best.pt" if is_phobert else "checkpoints/videberta_weighted_best.pt"
         th_path = PHOBERT_TH if is_phobert else VIDEBERTA_TH
 
         with open(th_path, "r", encoding="utf-8") as f:
@@ -207,6 +207,17 @@ def main() -> None:
     st.title("🛡️ Hệ Thống Phát Hiện Bình Luận Độc Hại Đa Nhãn Tiếng Việt")
 
     is_phobert, use_preprocessing = render_sidebar()
+    ckpt_path = PHOBERT_CKPT if is_phobert else VIDEBERTA_CKPT
+    th_path = PHOBERT_TH if is_phobert else VIDEBERTA_TH
+
+    if not os.path.exists(ckpt_path):
+        st.error(f"Không tìm thấy trọng số mô hình tại `{ckpt_path}`.")
+        st.stop()
+
+    if not os.path.exists(th_path):
+        st.error(f"Không tìm thấy file ngưỡng tối ưu tại `{th_path}`.")
+        st.stop()
+
     predictor = load_phobert() if is_phobert else load_videberta()
 
     tab_single, tab_batch = st.tabs(["💬 Kiểm thử đơn lẻ", "📂 Phân loại file CSV"])

@@ -152,6 +152,8 @@ def create_multilabel_dataset():
     train_df.to_csv(train_path, index=False, encoding="utf-8")
     val_df.to_csv(val_path, index=False, encoding="utf-8")
     test_df.to_csv(test_path, index=False, encoding="utf-8")
+    from src.colab_storage import sync_to_drive
+    sync_to_drive(paths=["data", "configs"])
         # Kiểm tra không rò rỉ giữa các tập
     assert not set(train_df["text_processed"]) & set(test_df["text_processed"]), "Rò rỉ train/test"
     assert not set(train_df["text_processed"]) & set(val_df["text_processed"]), "Rò rỉ train/val"
@@ -171,4 +173,6 @@ def create_multilabel_dataset():
     print("\n=== HOÀN THÀNH TẤT CẢ CÔNG ĐOẠN PHÂN CHIA DỮ LIỆU! ===")
 
 if __name__ == "__main__":
+    from src.colab_storage import prepare_colab
+    prepare_colab(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     create_multilabel_dataset()

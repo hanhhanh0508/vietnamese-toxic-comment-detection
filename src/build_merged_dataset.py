@@ -117,11 +117,15 @@ def build_merged_dataset(
     if save:
         out_path = os.path.join(RAW_DIR, "merged_dataset.csv")
         df.to_csv(out_path, index=False, encoding="utf-8")
+        from src.colab_storage import sync_to_drive
+        sync_to_drive(BASE_DIR, ["data"])
         print(f"- Đã lưu {out_path}")
     return df
 
 
 if __name__ == "__main__":
+    from src.colab_storage import prepare_colab
+    prepare_colab(BASE_DIR)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-victsd", action="store_true", help="Không gộp ViCTSD")
     ap.add_argument("--spam-rules", action="store_true", help="Bật luật gán nhãn spam (heuristic)")
