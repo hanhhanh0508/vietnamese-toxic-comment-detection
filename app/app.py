@@ -1,6 +1,6 @@
 """
 Web Demo - Phát Hiện Bình Luận Độc Hại Đa Nhãn Tiếng Việt
-Hỗ trợ chuyển đổi linh hoạt giữa PhoBERT-base-v2 (checkpoints/phobert_best.pt) và ViDeBERTa-base (checkpoints/videberta_weighted_best.pt).
+Hỗ trợ chuyển đổi linh hoạt giữa PhoBERT-base-v2 (checkpoints/phobert_best.pt) và ViDeBERTa-base (checkpoints/videberta_v2_best.pt).
 
 Khởi chạy:
     streamlit run app/app.py
@@ -31,6 +31,8 @@ from src.preprocessing import preprocess_text
 
 PHOBERT_CKPT = os.path.join(BASE_DIR, "checkpoints", "phobert_best.pt")
 PHOBERT_TH = os.path.join(BASE_DIR, "configs", "phobert_thresholds.json")
+VIDEBERTA_V2_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_v2_best.pt")
+VIDEBERTA_V2_TH = os.path.join(BASE_DIR, "configs", "videberta_v2_thresholds.json")
 VIDEBERTA_WEIGHTED_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_weighted_best.pt")
 VIDEBERTA_FALLBACK_CKPT = os.path.join(BASE_DIR, "checkpoints", "videberta_best.pt")
 VIDEBERTA_TH = os.path.join(BASE_DIR, "configs", "videberta_thresholds.json")
@@ -45,13 +47,16 @@ SAMPLE_COMMENTS: Dict[str, str] = {
 }
 
 
-def resolve_videberta_checkpoint() -> tuple[str, bool]:
-    """Ưu tiên checkpoint đã gắn pos_weight; nếu chưa có thì fallback về videberta_best.pt."""
+def resolve_videberta_checkpoint() -> tuple[str, str, bool]:
+    """Ưu tiên videberta_v2_best.pt -> videberta_weighted_best.pt -> videberta_best.pt (fallback)."""
+    if os.path.exists(VIDEBERTA_V2_CKPT):
+        th = VIDEBERTA_V2_TH if os.path.exists(VIDEBERTA_V2_TH) else VIDEBERTA_TH
+        return VIDEBERTA_V2_CKPT, th, False
     if os.path.exists(VIDEBERTA_WEIGHTED_CKPT):
-        return VIDEBERTA_WEIGHTED_CKPT, False
+        return VIDEBERTA_WEIGHTED_CKPT, VIDEBERTA_TH, False
     if os.path.exists(VIDEBERTA_FALLBACK_CKPT):
-        return VIDEBERTA_FALLBACK_CKPT, True
-    return VIDEBERTA_WEIGHTED_CKPT, False
+        return VIDEBERTA_FALLBACK_CKPT, VIDEBERTA_TH, True
+    return VIDEBERTA_V2_CKPT, VIDEBERTA_V2_TH, False
 
 
 @st.cache_resource(show_spinner="Đang nạp mô hình PhoBERT-base-v2...")
@@ -85,8 +90,7 @@ def render_sidebar():
             th_path = PHOBERT_TH
             is_fallback = False
         else:
-            ckpt_path, is_fallback = resolve_videberta_checkpoint()
-            th_path = VIDEBERTA_TH
+            ckpt_path, th_path, is_fallback = resolve_videberta_checkpoint()
 
         ckpt_label = os.path.relpath(ckpt_path, BASE_DIR).replace("\\", "/")
 
@@ -99,8 +103,8 @@ def render_sidebar():
         st.markdown(f"**Checkpoint:** `{ckpt_label}`")
         if is_fallback:
             st.warning(
-                "Đang dùng bản dự phòng `videberta_best.pt` (chưa có `videberta_weighted_best.pt`). "
-                "Nên chạy lại Notebook 05 để huấn luyện bản có trọng số lớp hoặc chọn PhoBERT."
+                "Đang dùng bản dự phòng `videberta_best.pt` (chưa có `videberta_v2_best.pt`). "
+                "Nên chạy lại Notebook 05 để huấn luyện bản cải tiến hoặc chọn PhoBERT."
             )
 
         use_preprocessing = st.checkbox(
