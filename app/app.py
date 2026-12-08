@@ -81,7 +81,7 @@ def render_sidebar():
         st.header("⚙️ Cấu Hình Hệ Thống")
         model_choice = st.selectbox(
             "Chọn mô hình suy luận:",
-            options=["PhoBERT-base-v2 (Khuyên dùng - Active F1: 0.80)", "ViDeBERTa-base"],
+            options=["PhoBERT-base-v2 (Khuyên dùng - Active F1: 0.75)", "ViDeBERTa-base"],
             index=0,
         )
         is_phobert = model_choice.startswith("PhoBERT")
@@ -121,7 +121,12 @@ def render_sidebar():
             st.error(f"Thiếu file ngưỡng: `{os.path.relpath(th_path, BASE_DIR)}`")
 
     return is_phobert, use_preprocessing, ckpt_path, th_path
-
+def enforce_clean_exclusivity(results: Dict) -> Dict:
+    """Quy tắc hậu xử lý: Nếu đã phát hiện vi phạm (toxic/hate/spam) thì clean bắt buộc = 0."""
+    has_violation = any(results[lbl]["predicted"] == 1 for lbl in ("toxic", "hate", "spam"))
+    if has_violation:
+        results["clean"]["predicted"] = 0
+    return results
 
 def render_single_prediction_tab(predictor, is_phobert: bool, use_preprocessing: bool) -> None:
     st.subheader("1️⃣ Phân Tích Bình Luận Đơn Lẻ")
@@ -148,7 +153,8 @@ def render_single_prediction_tab(predictor, is_phobert: bool, use_preprocessing:
 
         t0 = time.perf_counter()
         prepared = prepare_text(user_input, is_phobert=is_phobert, use_preprocessing=use_preprocessing)
-        results = predictor.predict(prepared)
+        """results = predictor.predict(prepared)"""
+        results = enforce_clean_exclusivity(predictor.predict(prepared))
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
         is_toxic = results["toxic"]["predicted"] == 1
@@ -231,6 +237,7 @@ def render_batch_csv_tab(predictor, is_phobert: bool, use_preprocessing: bool) -
 
         rows = []
         for raw_t, prep_t, res in zip(texts, prepared_texts, batch_results):
+            res = enforce_clean_exclusivity(res)
             row = {"text_raw": raw_t, "text_prepared": prep_t}
             active = []
             for lbl in LABEL_COLS:

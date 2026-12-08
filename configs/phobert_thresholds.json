@@ -1,6 +1,6 @@
 {
-  "toxic": 0.45,
-  "hate": 0.4,
+  "toxic": 0.6,
+  "hate": 0.7,
   "spam": 0.5,
-  "clean": 0.55
+  "clean": 0.3
 }

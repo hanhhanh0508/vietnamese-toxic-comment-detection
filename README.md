@@ -72,7 +72,10 @@ Toàn bộ hệ thống tài liệu kiến trúc, đặc tả yêu cầu, hướ
 | BiLSTM + Focal Loss (SV2) | 0.50 | 0.5061 | 0.6748 | 0.6000 | 0.5100 | 0.9100 | 82.50% |
 | TF-IDF + Logistic Regression | 0.50 | 0.5186 | 0.6914 | 0.6120 | 0.5493 | 0.9130 | 81.54% |
 | TF-IDF + LinearSVC | **Tuned** | 0.5269 | 0.7026 | 0.6212 | 0.5493 | **0.9372** | 82.57% |
-| **TF-IDF + Logistic Regression** | **Tuned** | **0.5322** | **0.7096** | **0.6300** | **0.5629** | 0.9358 | 83.89% |
+| TF-IDF + Logistic Regression | Tuned | 0.5322 | 0.7096 | 0.6300 | 0.5629 | 0.9358 | 83.89% |
+| ViDeBERTa-base v2 (`videberta_v2_best.pt`) | Tuned | 0.3732 | 0.4975 | 0.3462 | 0.2309 | 0.9155 | 68.31% |
+| PhoBERT-base-v2 (`phobert_best.pt`) | Tuned | 0.5651 | 0.7534 | 0.7107 | 0.6010 | 0.9487 | **87.37%** |
+| **Ensemble Soft Voting (PhoBERT + ViDeBERTa v2)** | **Tuned** | **0.5663** | **0.7551** | **0.7085** | **0.6098** | **0.9470** | 86.97% |
 
 ---
 
