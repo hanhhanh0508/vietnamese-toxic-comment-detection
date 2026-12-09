@@ -1,0 +1,14 @@
+{
+  "method": "soft_voting",
+  "alpha_phobert": 0.55,
+  "alpha_videberta": 0.45,
+  "thresholds": {
+    "toxic": 0.4,
+    "hate": 0.4,
+    "spam": 0.5,
+    "clean": 0.55
+  },
+  "val_active_macro_f1": 0.7724,
+  "test_active_macro_f1": 0.7551,
+  "test_macro_f1_4class": 0.5663
+}

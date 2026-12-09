@@ -137,7 +137,14 @@ python src/baseline_ml.py
 python src/train_bilstm.py
 ```
 
-### 5. Khởi chạy Web Demo (Streamlit - Tuần 5)
+### 5. Khởi chạy Web Demo v2 (Streamlit - Tuần 5)
 ```bash
 streamlit run app/app.py
 ```
+**Tính năng Web Demo v2 (`app/app.py`):**
+- **3 chế độ suy luận linh hoạt** trên thanh Sidebar:
+  1. **Ensemble Soft Voting** (PhoBERT-base-v2 `0.55` + ViDeBERTa-base v2 `0.45`, Active Macro-F1: `0.7551`) — hiển thị bảng so sánh xác suất chi tiết giữa từng mô hình.
+  2. **PhoBERT-base-v2** (Active Macro-F1: `0.7534`, tốc độ suy luận nhanh).
+  3. **ViDeBERTa-base v2** (Active Macro-F1: `0.4975`).
+- **Explainable AI:** Tô màu trực quan các từ khóa vi phạm / nhạy cảm trên bình luận gốc (`app/highlight.py`).
+- **Phân loại hàng loạt CSV & Thống kê trực quan:** Biểu đồ cột phân bố từng nhãn (`TOXIC`, `HATE`, `SPAM`, `CLEAN`), biểu đồ tròn tỷ lệ *Sạch vs Vi phạm*, bộ lọc bảng kết quả và xuất file `predictions_v2.csv`.
